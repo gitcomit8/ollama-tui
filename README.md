@@ -1,8 +1,8 @@
-# olla
+# ollama-tui
 
-`olla` is a polished terminal chat client for local Ollama models. It uses a
-Codex-like layout with saved chats, a model picker, streaming responses, and a
-dark terminal interface designed for daily use.
+`ollama-tui` is a polished terminal chat client for local Ollama models. It uses
+a Codex-like layout with saved chats, a model picker, streaming responses, mouse
+support, and a btop-inspired terminal palette.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ cargo run
 Sessions are saved as JSON under your platform local data directory:
 
 ```text
-<data-local-dir>/olla/sessions.json
+<data-local-dir>/ollama-tui/sessions.json
 ```
 
 Set `OLLA_DATA_DIR` to choose a different storage root.
@@ -38,10 +38,14 @@ Set `OLLA_DATA_DIR` to choose a different storage root.
 - `Tab` / `Shift+Tab`: move focus between sessions, models, and composer
 - `Up` / `Down`: move selection or scroll the transcript
 - `PageUp` / `PageDown`: scroll transcript faster
+- `?` or `F1`: show the help overlay
 - `Ctrl+N`: new chat
 - `Ctrl+S`: rename current chat
+- `Ctrl+D`: delete current chat
 - `Ctrl+M`: focus model picker
-- `Esc`: cancel streaming or close notice/rename state
+- mouse click: select sessions, models, or the composer
+- mouse wheel: scroll the transcript
+- `Esc`: cancel streaming or close notice/rename/help state
 - `q` with an empty composer, or `Ctrl+C`: quit
 
 ## Development

@@ -8,16 +8,19 @@ use ratatui::{
 
 use crate::app::{App, Focus, Message, Role, format_time};
 
-const BG: Color = Color::Rgb(10, 12, 16);
-const PANEL: Color = Color::Rgb(18, 22, 30);
-const PANEL_HI: Color = Color::Rgb(28, 34, 46);
-const BORDER: Color = Color::Rgb(66, 76, 96);
-const TEXT: Color = Color::Rgb(226, 232, 240);
-const MUTED: Color = Color::Rgb(148, 163, 184);
-const CYAN: Color = Color::Rgb(56, 189, 248);
-const GREEN: Color = Color::Rgb(74, 222, 128);
-const ROSE: Color = Color::Rgb(251, 113, 133);
-const AMBER: Color = Color::Rgb(251, 191, 36);
+const BG: Color = Color::Rgb(0x00, 0x00, 0x00);
+const PANEL: Color = Color::Rgb(0x08, 0x08, 0x08);
+const PANEL_HI: Color = Color::Rgb(0x16, 0x16, 0x16);
+const BORDER: Color = Color::Rgb(0x30, 0x30, 0x30);
+const TEXT: Color = Color::Rgb(0xcc, 0xcc, 0xcc);
+const TITLE: Color = Color::Rgb(0xee, 0xee, 0xee);
+const MUTED: Color = Color::Rgb(0x60, 0x60, 0x60);
+const INACTIVE: Color = Color::Rgb(0x40, 0x40, 0x40);
+const HI: Color = Color::Rgb(0xb5, 0x40, 0x40);
+const GREEN: Color = Color::Rgb(0x0d, 0xe7, 0x56);
+const MEM: Color = Color::Rgb(0x6c, 0x6c, 0x4b);
+const NET: Color = Color::Rgb(0x5c, 0x58, 0x8d);
+const AMBER: Color = Color::Rgb(0xcb, 0xc0, 0x6c);
 
 pub fn draw(frame: &mut Frame, app: &App) {
     let area = frame.area();
@@ -50,6 +53,9 @@ pub fn draw(frame: &mut Frame, app: &App) {
     if app.renaming {
         draw_rename(frame, area, app);
     }
+    if app.show_help {
+        draw_help(frame, area);
+    }
 }
 
 fn draw_header(frame: &mut Frame, area: Rect, app: &App) {
@@ -58,41 +64,22 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &App) {
         .unwrap_or_else(|| "no model".to_string());
     let title = Line::from(vec![
         Span::styled(
-            "olla",
-            Style::default().fg(CYAN).add_modifier(Modifier::BOLD),
+            "ollama-tui",
+            Style::default().fg(HI).add_modifier(Modifier::BOLD),
         ),
         Span::raw("  "),
-        Span::styled(model, Style::default().fg(TEXT)),
+        Span::styled(model, Style::default().fg(TITLE)),
         Span::raw("  "),
         Span::styled(&app.status, Style::default().fg(MUTED)),
+        Span::raw("  "),
+        Span::styled("?", Style::default().fg(HI)),
+        Span::styled(" help", Style::default().fg(MUTED)),
     ]);
-    let help = Line::from(vec![
-        Span::styled("Tab", Style::default().fg(CYAN)),
-        Span::raw(" focus  "),
-        Span::styled("Ctrl+N", Style::default().fg(CYAN)),
-        Span::raw(" new  "),
-        Span::styled("Ctrl+S", Style::default().fg(CYAN)),
-        Span::raw(" rename  "),
-        Span::styled("Ctrl+M", Style::default().fg(CYAN)),
-        Span::raw(" models  "),
-        Span::styled("Esc", Style::default().fg(CYAN)),
-        Span::raw(" cancel"),
-    ]);
-    let chunks = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([Constraint::Min(20), Constraint::Length(57)])
-        .split(area);
     frame.render_widget(
         Paragraph::new(title)
             .block(chrome(" local ollama ", app.focus == Focus::Input))
             .alignment(Alignment::Left),
-        chunks[0],
-    );
-    frame.render_widget(
-        Paragraph::new(help)
-            .block(chrome(" keys ", false))
-            .alignment(Alignment::Right),
-        chunks[1],
+        area,
     );
 }
 
@@ -120,7 +107,7 @@ fn draw_sessions(frame: &mut Frame, area: Rect, app: &App) {
             let model = session.model.as_deref().unwrap_or("model");
             ListItem::new(vec![
                 Line::from(vec![
-                    Span::styled(marker, Style::default().fg(CYAN)),
+                    Span::styled(marker, Style::default().fg(HI)),
                     Span::raw(" "),
                     Span::styled(
                         session.title.clone(),
@@ -141,7 +128,10 @@ fn draw_sessions(frame: &mut Frame, area: Rect, app: &App) {
 
     frame.render_widget(
         List::new(items)
-            .block(chrome(" sessions ", app.focus == Focus::Sessions))
+            .block(chrome(
+                " sessions - ctrl+d delete ",
+                app.focus == Focus::Sessions,
+            ))
             .style(Style::default().bg(PANEL)),
         area,
     );
@@ -170,7 +160,7 @@ fn draw_models(frame: &mut Frame, area: Rect, app: &App) {
                     .unwrap_or_else(|| "local".to_string());
                 ListItem::new(vec![
                     Line::from(vec![
-                        Span::styled(marker, Style::default().fg(GREEN)),
+                        Span::styled(marker, Style::default().fg(MEM)),
                         Span::raw(" "),
                         Span::styled(&model.name, Style::default().fg(TEXT)),
                     ]),
@@ -222,7 +212,7 @@ fn draw_input(frame: &mut Frame, area: Rect, app: &App) {
     let text = if app.input.is_empty() {
         Text::from(Line::from(Span::styled(
             "Ask a local model...",
-            Style::default().fg(Color::Rgb(88, 100, 122)),
+            Style::default().fg(INACTIVE),
         )))
     } else {
         Text::from(app.input.clone())
@@ -248,8 +238,8 @@ fn draw_error(frame: &mut Frame, area: Rect, error: &str) {
                 Block::default()
                     .title(" notice ")
                     .borders(Borders::ALL)
-                    .border_style(Style::default().fg(ROSE))
-                    .style(Style::default().bg(Color::Rgb(28, 19, 26)).fg(TEXT))
+                    .border_style(Style::default().fg(HI))
+                    .style(Style::default().bg(PANEL_HI).fg(TEXT))
                     .padding(Padding::new(2, 2, 1, 1)),
             )
             .wrap(Wrap { trim: false }),
@@ -263,7 +253,7 @@ fn draw_rename(frame: &mut Frame, area: Rect, app: &App) {
     let text = if app.rename_input.is_empty() {
         Text::from(Line::from(Span::styled(
             "Session title",
-            Style::default().fg(Color::Rgb(88, 100, 122)),
+            Style::default().fg(INACTIVE),
         )))
     } else {
         Text::from(app.rename_input.clone())
@@ -274,7 +264,7 @@ fn draw_rename(frame: &mut Frame, area: Rect, app: &App) {
                 Block::default()
                     .title(" rename chat ")
                     .borders(Borders::ALL)
-                    .border_style(Style::default().fg(CYAN))
+                    .border_style(Style::default().fg(HI))
                     .style(Style::default().bg(PANEL_HI).fg(TEXT))
                     .padding(Padding::new(2, 2, 1, 1)),
             )
@@ -285,7 +275,7 @@ fn draw_rename(frame: &mut Frame, area: Rect, app: &App) {
 
 fn render_message(message: &Message, width: usize) -> Vec<Line<'static>> {
     let (name, color) = match message.role {
-        Role::User => ("you", CYAN),
+        Role::User => ("you", NET),
         Role::Assistant => ("ollama", GREEN),
     };
     let mut lines = vec![Line::from(vec![
@@ -330,10 +320,10 @@ fn empty_state(app: &App) -> Vec<Line<'static>> {
         Line::raw(""),
         Line::from(vec![
             Span::styled("Host ", Style::default().fg(MUTED)),
-            Span::styled(app.config.ollama_host.clone(), Style::default().fg(CYAN)),
+            Span::styled(app.config.ollama_host.clone(), Style::default().fg(HI)),
         ]),
         Line::from(Span::styled(
-            "Use Ctrl+M to choose a model, Ctrl+N for a fresh chat.",
+            "Press ? for commands, Ctrl+M to choose a model, Ctrl+N for a fresh chat.",
             Style::default().fg(MUTED),
         )),
     ]
@@ -343,12 +333,95 @@ fn chrome(title: &'static str, focused: bool) -> Block<'static> {
     Block::default()
         .title(title)
         .borders(Borders::ALL)
-        .border_style(Style::default().fg(if focused { CYAN } else { BORDER }))
+        .border_style(Style::default().fg(if focused { HI } else { BORDER }))
         .style(
             Style::default()
                 .bg(if focused { PANEL_HI } else { PANEL })
                 .fg(TEXT),
         )
+}
+
+fn draw_help(frame: &mut Frame, area: Rect) {
+    let popup = centered_rect(area.width.min(76), 19, area);
+    frame.render_widget(Clear, popup);
+    let rows = vec![
+        Line::from(vec![
+            Span::styled("?", Style::default().fg(HI).add_modifier(Modifier::BOLD)),
+            Span::raw(" / "),
+            Span::styled("F1", Style::default().fg(HI).add_modifier(Modifier::BOLD)),
+            Span::styled("        Toggle this help", Style::default().fg(TEXT)),
+        ]),
+        Line::from(vec![
+            Span::styled("Tab", Style::default().fg(HI)),
+            Span::raw("             Cycle focus"),
+        ]),
+        Line::from(vec![
+            Span::styled("Shift+Tab", Style::default().fg(HI)),
+            Span::raw("       Cycle focus backward"),
+        ]),
+        Line::from(vec![
+            Span::styled("Enter", Style::default().fg(HI)),
+            Span::raw("           Send prompt or activate selection"),
+        ]),
+        Line::from(vec![
+            Span::styled("Alt+Enter", Style::default().fg(HI)),
+            Span::raw("       Insert newline"),
+        ]),
+        Line::from(vec![
+            Span::styled("Ctrl+N", Style::default().fg(HI)),
+            Span::raw("          New chat"),
+        ]),
+        Line::from(vec![
+            Span::styled("Ctrl+S", Style::default().fg(HI)),
+            Span::raw("          Rename chat"),
+        ]),
+        Line::from(vec![
+            Span::styled("Ctrl+D", Style::default().fg(HI)),
+            Span::raw("          Delete selected chat"),
+        ]),
+        Line::from(vec![
+            Span::styled("Ctrl+M", Style::default().fg(HI)),
+            Span::raw("          Focus model picker"),
+        ]),
+        Line::from(vec![
+            Span::styled("Up/Down", Style::default().fg(HI)),
+            Span::raw("         Select item or scroll transcript"),
+        ]),
+        Line::from(vec![
+            Span::styled("PageUp/PageDown", Style::default().fg(HI)),
+            Span::raw(" Scroll transcript faster"),
+        ]),
+        Line::from(vec![
+            Span::styled("Mouse click", Style::default().fg(HI)),
+            Span::raw("     Select sessions, models, or composer"),
+        ]),
+        Line::from(vec![
+            Span::styled("Mouse wheel", Style::default().fg(HI)),
+            Span::raw("     Scroll transcript"),
+        ]),
+        Line::from(vec![
+            Span::styled("Esc", Style::default().fg(HI)),
+            Span::raw("             Close overlay or cancel generation"),
+        ]),
+        Line::from(vec![
+            Span::styled("q / Ctrl+C", Style::default().fg(HI)),
+            Span::raw("      Quit when composer is empty"),
+        ]),
+    ];
+
+    frame.render_widget(
+        Paragraph::new(Text::from(rows))
+            .block(
+                Block::default()
+                    .title(" help ")
+                    .borders(Borders::ALL)
+                    .border_style(Style::default().fg(HI))
+                    .style(Style::default().bg(PANEL_HI).fg(TEXT))
+                    .padding(Padding::new(2, 2, 1, 1)),
+            )
+            .wrap(Wrap { trim: false }),
+        popup,
+    );
 }
 
 fn human_size(size: u64) -> String {

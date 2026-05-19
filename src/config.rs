@@ -22,7 +22,7 @@ impl Config {
 
         Ok(Self {
             ollama_host,
-            data_path: data_root.join("olla").join("sessions.json"),
+            data_path: data_root.join("ollama-tui").join("sessions.json"),
         })
     }
 }

@@ -74,6 +74,7 @@ pub struct App {
     pub input: String,
     pub rename_input: String,
     pub renaming: bool,
+    pub show_help: bool,
     pub focus: Focus,
     pub status: String,
     pub error: Option<String>,
@@ -102,6 +103,7 @@ impl App {
             input: String::new(),
             rename_input: String::new(),
             renaming: false,
+            show_help: false,
             focus: Focus::Input,
             status: "Connecting to Ollama...".to_string(),
             error: None,
@@ -254,6 +256,29 @@ impl App {
         }
     }
 
+    pub fn toggle_help(&mut self) {
+        self.show_help = !self.show_help;
+        if self.show_help {
+            self.error = None;
+            self.status = "Help".to_string();
+        } else {
+            self.status = "Ready".to_string();
+        }
+    }
+
+    pub fn close_overlay(&mut self) -> bool {
+        if self.show_help {
+            self.show_help = false;
+            self.status = "Ready".to_string();
+            return true;
+        }
+        if self.error.is_some() {
+            self.error = None;
+            return true;
+        }
+        false
+    }
+
     pub fn begin_rename(&mut self) {
         self.rename_input = self.active_session().title.clone();
         self.renaming = true;
@@ -296,6 +321,30 @@ impl App {
         self.status = "New chat".to_string();
     }
 
+    pub fn delete_active_session(&mut self) {
+        if self.is_streaming() {
+            self.status = "Cancel generation before deleting chat".to_string();
+            return;
+        }
+        if self.sessions.len() == 1 {
+            self.sessions[0] = Session {
+                model: self.selected_model_name(),
+                ..Session::default()
+            };
+            self.active_session = 0;
+            self.status = "Chat cleared".to_string();
+            return;
+        }
+
+        self.sessions.remove(self.active_session);
+        self.active_session = self
+            .active_session
+            .min(self.sessions.len().saturating_sub(1));
+        self.transcript_scroll = 0;
+        self.sync_selected_model();
+        self.status = "Chat deleted".to_string();
+    }
+
     pub fn next_focus(&mut self) {
         self.focus = match self.focus {
             Focus::Sessions => Focus::Models,
@@ -329,6 +378,23 @@ impl App {
                     self.scroll_down(1);
                 }
             }
+        }
+    }
+
+    pub fn select_session(&mut self, index: usize) {
+        if index < self.sessions.len() {
+            self.active_session = index;
+            self.focus = Focus::Sessions;
+            self.transcript_scroll = 0;
+            self.sync_selected_model();
+        }
+    }
+
+    pub fn select_model(&mut self, index: usize) {
+        if index < self.models.len() {
+            self.selected_model = index;
+            self.focus = Focus::Models;
+            self.activate_selection();
         }
     }
 
