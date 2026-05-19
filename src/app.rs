@@ -169,10 +169,11 @@ impl App {
                 self.generation = None;
                 self.status = "Request failed".to_string();
                 self.error = Some(error);
-                if let Some(message) = self.active_session_mut().messages.last_mut() {
-                    if message.role == Role::Assistant && message.content.is_empty() {
-                        message.content = "[request failed]".to_string();
-                    }
+                if let Some(message) = self.active_session_mut().messages.last_mut()
+                    && message.role == Role::Assistant
+                    && message.content.is_empty()
+                {
+                    message.content = "[request failed]".to_string();
                 }
             }
         }
@@ -231,10 +232,11 @@ impl App {
         if let Some(handle) = self.generation.take() {
             handle.abort();
             self.status = "Generation canceled".to_string();
-            if let Some(message) = self.active_session_mut().messages.last_mut() {
-                if message.role == Role::Assistant && message.content.is_empty() {
-                    message.content = "[canceled]".to_string();
-                }
+            if let Some(message) = self.active_session_mut().messages.last_mut()
+                && message.role == Role::Assistant
+                && message.content.is_empty()
+            {
+                message.content = "[canceled]".to_string();
             }
         } else {
             self.error = None;
@@ -248,8 +250,10 @@ impl App {
 
     pub fn new_session(&mut self) {
         self.cancel_generation();
-        let mut session = Session::default();
-        session.model = self.selected_model_name();
+        let session = Session {
+            model: self.selected_model_name(),
+            ..Session::default()
+        };
         self.sessions.insert(0, session);
         self.active_session = 0;
         self.focus = Focus::Input;
@@ -294,13 +298,13 @@ impl App {
     }
 
     pub fn activate_selection(&mut self) {
-        if self.focus == Focus::Models {
-            if let Some(model) = self.models.get(self.selected_model) {
-                let name = model.name.clone();
-                self.active_session_mut().model = Some(name.clone());
-                self.status = format!("Model set to {name}");
-                self.focus = Focus::Input;
-            }
+        if self.focus == Focus::Models
+            && let Some(model) = self.models.get(self.selected_model)
+        {
+            let name = model.name.clone();
+            self.active_session_mut().model = Some(name.clone());
+            self.status = format!("Model set to {name}");
+            self.focus = Focus::Input;
         }
     }
 
@@ -321,14 +325,13 @@ impl App {
     }
 
     fn sync_selected_model(&mut self) {
-        if let Some(active_model) = self.active_session().model.as_deref() {
-            if let Some(index) = self
+        if let Some(active_model) = self.active_session().model.as_deref()
+            && let Some(index) = self
                 .models
                 .iter()
                 .position(|model| model.name == active_model)
-            {
-                self.selected_model = index;
-            }
+        {
+            self.selected_model = index;
         }
     }
 }

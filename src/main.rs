@@ -58,11 +58,11 @@ async fn run(
             return Ok(());
         }
 
-        if event::poll(Duration::from_millis(40))? {
-            if let Event::Key(key) = event::read()? {
-                handle_key(app, client, &tx, key)?;
-                app.persist()?;
-            }
+        if event::poll(Duration::from_millis(40))?
+            && let Event::Key(key) = event::read()?
+        {
+            handle_key(app, client, &tx, key)?;
+            app.persist()?;
         }
     }
 }
@@ -98,10 +98,8 @@ fn handle_key(
             app.input.pop();
         }
         (_, KeyCode::Char('q')) if app.input.is_empty() && !app.is_streaming() => app.quit(),
-        (_, KeyCode::Char(ch)) => {
-            if app.focus == Focus::Input {
-                app.input.push(ch);
-            }
+        (_, KeyCode::Char(ch)) if app.focus == Focus::Input => {
+            app.input.push(ch);
         }
         _ => {}
     }

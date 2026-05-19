@@ -90,10 +90,10 @@ impl OllamaClient {
 
 fn handle_stream_line(line: &str, tx: &mpsc::UnboundedSender<AppEvent>) -> Result<()> {
     let chunk = parse_chat_chunk(line)?;
-    if let Some(message) = chunk.message {
-        if !message.content.is_empty() {
-            let _ = tx.send(AppEvent::StreamDelta(message.content));
-        }
+    if let Some(message) = chunk.message
+        && !message.content.is_empty()
+    {
+        let _ = tx.send(AppEvent::StreamDelta(message.content));
     }
     if chunk.done {
         let _ = tx.send(AppEvent::StreamDone);
