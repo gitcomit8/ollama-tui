@@ -73,9 +73,23 @@ fn handle_key(
     tx: &mpsc::UnboundedSender<AppEvent>,
     key: KeyEvent,
 ) -> Result<()> {
+    if app.renaming {
+        match (key.modifiers, key.code) {
+            (_, KeyCode::Esc) => app.cancel_rename(),
+            (_, KeyCode::Enter) => app.finish_rename(),
+            (_, KeyCode::Backspace) => {
+                app.rename_input.pop();
+            }
+            (_, KeyCode::Char(ch)) => app.rename_input.push(ch),
+            _ => {}
+        }
+        return Ok(());
+    }
+
     match (key.modifiers, key.code) {
         (KeyModifiers::CONTROL, KeyCode::Char('c')) => app.quit(),
         (KeyModifiers::CONTROL, KeyCode::Char('n')) => app.new_session(),
+        (KeyModifiers::CONTROL, KeyCode::Char('s')) => app.begin_rename(),
         (KeyModifiers::CONTROL, KeyCode::Char('m')) => app.focus = Focus::Models,
         (KeyModifiers::ALT, KeyCode::Enter) | (KeyModifiers::SHIFT, KeyCode::Enter) => {
             app.input.push('\n');

@@ -72,6 +72,8 @@ pub struct App {
     pub models: Vec<ModelInfo>,
     pub selected_model: usize,
     pub input: String,
+    pub rename_input: String,
+    pub renaming: bool,
     pub focus: Focus,
     pub status: String,
     pub error: Option<String>,
@@ -98,6 +100,8 @@ impl App {
             models: Vec::new(),
             selected_model: 0,
             input: String::new(),
+            rename_input: String::new(),
+            renaming: false,
             focus: Focus::Input,
             status: "Connecting to Ollama...".to_string(),
             error: None,
@@ -241,6 +245,30 @@ impl App {
         } else {
             self.error = None;
         }
+    }
+
+    pub fn begin_rename(&mut self) {
+        self.rename_input = self.active_session().title.clone();
+        self.renaming = true;
+        self.status = "Rename chat".to_string();
+    }
+
+    pub fn cancel_rename(&mut self) {
+        self.rename_input.clear();
+        self.renaming = false;
+        self.status = "Ready".to_string();
+    }
+
+    pub fn finish_rename(&mut self) {
+        let title = self.rename_input.trim().to_string();
+        if !title.is_empty() {
+            let session = self.active_session_mut();
+            session.title = title;
+            session.updated_at = Utc::now();
+        }
+        self.rename_input.clear();
+        self.renaming = false;
+        self.status = "Chat renamed".to_string();
     }
 
     pub fn quit(&mut self) {

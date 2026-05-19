@@ -47,6 +47,9 @@ pub fn draw(frame: &mut Frame, app: &App) {
     if let Some(error) = &app.error {
         draw_error(frame, area, error);
     }
+    if app.renaming {
+        draw_rename(frame, area, app);
+    }
 }
 
 fn draw_header(frame: &mut Frame, area: Rect, app: &App) {
@@ -68,6 +71,8 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &App) {
         Span::raw(" focus  "),
         Span::styled("Ctrl+N", Style::default().fg(CYAN)),
         Span::raw(" new  "),
+        Span::styled("Ctrl+S", Style::default().fg(CYAN)),
+        Span::raw(" rename  "),
         Span::styled("Ctrl+M", Style::default().fg(CYAN)),
         Span::raw(" models  "),
         Span::styled("Esc", Style::default().fg(CYAN)),
@@ -75,7 +80,7 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &App) {
     ]);
     let chunks = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Min(20), Constraint::Length(43)])
+        .constraints([Constraint::Min(20), Constraint::Length(57)])
         .split(area);
     frame.render_widget(
         Paragraph::new(title)
@@ -245,6 +250,32 @@ fn draw_error(frame: &mut Frame, area: Rect, error: &str) {
                     .borders(Borders::ALL)
                     .border_style(Style::default().fg(ROSE))
                     .style(Style::default().bg(Color::Rgb(28, 19, 26)).fg(TEXT))
+                    .padding(Padding::new(2, 2, 1, 1)),
+            )
+            .wrap(Wrap { trim: false }),
+        popup,
+    );
+}
+
+fn draw_rename(frame: &mut Frame, area: Rect, app: &App) {
+    let popup = centered_rect(area.width.min(64), 7, area);
+    frame.render_widget(Clear, popup);
+    let text = if app.rename_input.is_empty() {
+        Text::from(Line::from(Span::styled(
+            "Session title",
+            Style::default().fg(Color::Rgb(88, 100, 122)),
+        )))
+    } else {
+        Text::from(app.rename_input.clone())
+    };
+    frame.render_widget(
+        Paragraph::new(text)
+            .block(
+                Block::default()
+                    .title(" rename chat ")
+                    .borders(Borders::ALL)
+                    .border_style(Style::default().fg(CYAN))
+                    .style(Style::default().bg(PANEL_HI).fg(TEXT))
                     .padding(Padding::new(2, 2, 1, 1)),
             )
             .wrap(Wrap { trim: false }),
