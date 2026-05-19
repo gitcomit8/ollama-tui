@@ -50,11 +50,11 @@ async fn run(
 
         while let Ok(event) = rx.try_recv() {
             app.apply_event(event);
-            app.persist()?;
+            app.persist();
         }
 
         if app.should_quit {
-            app.persist()?;
+            app.persist();
             return Ok(());
         }
 
@@ -62,7 +62,7 @@ async fn run(
             && let Event::Key(key) = event::read()?
         {
             handle_key(app, client, &tx, key)?;
-            app.persist()?;
+            app.persist();
         }
     }
 }

@@ -123,11 +123,18 @@ impl App {
         self.generation.is_some()
     }
 
-    pub fn persist(&self) -> anyhow::Result<()> {
-        crate::storage::SessionStore::new(self.config.data_path.clone()).save(&PersistedState {
-            active_session: Some(self.active_session().id),
-            sessions: self.sessions.clone(),
-        })
+    pub fn persist(&mut self) {
+        if let Err(error) =
+            crate::storage::SessionStore::new(self.config.data_path.clone()).save(&PersistedState {
+                active_session: Some(self.active_session().id),
+                sessions: self.sessions.clone(),
+            })
+        {
+            self.status = "Session save failed".to_string();
+            self.error = Some(format!(
+                "{error}. Set OLLA_DATA_DIR to a writable directory to enable saved chats."
+            ));
+        }
     }
 
     pub fn apply_event(&mut self, event: AppEvent) {
